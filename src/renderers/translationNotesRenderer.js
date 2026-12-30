@@ -3,6 +3,7 @@ import { buildCoverPage, coverCss, runningMarkerWebCss } from './printDocumentAs
 import { BibleBookData } from '../constants.js';
 import {
   escapeHtml,
+  dropBraces,
   parseScriptureExtras,
   getBibleColumns,
   renderScriptureColumns,
@@ -438,6 +439,8 @@ const tnObsPrintCss = `
  * @param {Object} resourceData - Output from getResourceData() with type 'tsv'
  * @param {Object} [options] - Rendering options
  * @param {boolean} [options.showChaptersInToc] - Force chapter entries in the TOC
+ * @param {boolean} [options.editorMode=false] - Keep the {supplied word} braces in
+ *   the scripture columns, instead of showing the words in grey
  * @param {string} [options.resolution='none'] - OBS frame picture resolution:
  *   'none' omits the pictures, '360px' / '2160px' include them. The frame *text*
  *   is always rendered — the notes are about it.
@@ -470,9 +473,7 @@ export function renderTranslationNotesHtml(resourceData, options = {}) {
   const questionsExtra = Object.values(extras).find((e) => e?.subject === questionsSubject);
   const includeQuestions = Boolean(questionsExtra) && options.includeQuestions !== false;
   // Parse aligned-Bible USFM once up front so per-verse scripture lookups are cheap.
-  const parsedScriptureExtras = isObs
-    ? {}
-    : parseScriptureExtras(extras, { editorMode: options.editorMode === true });
+  const parsedScriptureExtras = isObs ? {} : parseScriptureExtras(extras);
   // Ordered GL Bibles (e.g. ULT, UST) rendered as parallel columns for scripture + TWL.
   const bibles = isObs ? [] : getBibleColumns(extras);
   const toc = [];
@@ -670,7 +671,8 @@ export function renderTranslationNotesHtml(resourceData, options = {}) {
               bookId,
               chapterKey,
               verseKey,
-              { table: 'tn-scripture-cols', label: 'tn-col-label', text: 'tn-scripture-text' }
+              { table: 'tn-scripture-cols', label: 'tn-col-label', text: 'tn-scripture-text' },
+              { editorMode: options.editorMode === true }
             );
             if (scriptureHtml) bodyParts.push(scriptureHtml);
           }
@@ -680,7 +682,8 @@ export function renderTranslationNotesHtml(resourceData, options = {}) {
         for (const note of notes) {
           const noteId = note.ID || '';
           const noteAnchor = `nav-${bookId}-${chapterKey}-${verseKey}-${noteId}`;
-          const noteText = note.Note || '';
+          // Notes quote ULT/UST, {supplied words} included; readers get the words only.
+          const noteText = dropBraces(note.Note);
           const supportRef = note.SupportReference || '';
 
           // Convert note markdown to HTML

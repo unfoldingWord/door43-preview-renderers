@@ -212,6 +212,8 @@ const tqObsPrintCss = `
  * @param {string} [options.resolution='none'] - OBS frame picture resolution:
  *   'none' omits the pictures, '360px' / '2160px' include them. The frame *text*
  *   is always rendered — the questions are about it.
+ * @param {boolean} [options.editorMode=false] - Keep the {supplied word} braces in
+ *   the scripture columns, instead of showing the words in grey
  * @returns {Object} Rendered HTML package
  */
 export function renderTsvQuestionsHtml(resourceData, options = {}) {
@@ -226,9 +228,7 @@ export function renderTsvQuestionsHtml(resourceData, options = {}) {
 
   // Bible-versed: parse aligned-Bible USFM and pick the ordered GL Bibles.
   // OBS: locate the OBS stories carried in the extras.
-  const parsedScriptureExtras = isObs
-    ? {}
-    : parseScriptureExtras(extras, { editorMode: options.editorMode === true });
+  const parsedScriptureExtras = isObs ? {} : parseScriptureExtras(extras);
   const bibles = isObs ? [] : getBibleColumns(extras);
   const obsData = isObs ? findObsExtra(extras) : null;
 
@@ -393,7 +393,8 @@ export function renderTsvQuestionsHtml(resourceData, options = {}) {
               bookId,
               chapterKey,
               verseKey,
-              { table: 'tq-scripture-cols', label: 'tq-col-label', text: 'tq-scripture-text' }
+              { table: 'tq-scripture-cols', label: 'tq-col-label', text: 'tq-scripture-text' },
+              { editorMode: options.editorMode === true }
             );
             if (scriptureHtml) bodyParts.push(scriptureHtml);
           }
