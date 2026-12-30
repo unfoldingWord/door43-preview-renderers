@@ -434,7 +434,8 @@ function renderVerseLayout(resourceData, ctx) {
               bookId,
               chapterKey,
               verseKey,
-              { table: 'twl-scripture-cols', label: 'twl-col-label', text: 'twl-scripture-text' }
+              { table: 'twl-scripture-cols', label: 'twl-col-label', text: 'twl-scripture-text' },
+              { editorMode: ctx.editorMode }
             );
             if (scriptureHtml) bodyParts.push(scriptureHtml);
           }
@@ -598,6 +599,8 @@ function renderGlossaryLayout(resourceData, ctx) {
  * @param {boolean} [options.showChaptersInToc] - Verse layout: force chapter entries
  *   in the TOC (default: on for a single-book document). The glossary lists each
  *   book's categories either way
+ * @param {boolean} [options.editorMode=false] - Verse layout: keep the {supplied word}
+ *   braces in the scripture columns, instead of showing the words in grey
  * @param {string} [options.resolution='none'] - OBS frame picture resolution
  * @returns {Object} Rendered HTML package
  */
@@ -625,9 +628,8 @@ export function renderTranslationWordsLinksHtml(resourceData, options = {}) {
     isObs,
     bookIds,
     bibles: isObs ? [] : getBibleColumns(extras),
-    parsedScriptureExtras: isObs
-      ? {}
-      : parseScriptureExtras(extras, { editorMode: options.editorMode === true }),
+    parsedScriptureExtras: isObs ? {} : parseScriptureExtras(extras),
+    editorMode: options.editorMode === true,
     obsData: isObs ? findObsExtra(extras) : null,
     twResource: extras.tw,
     extras,

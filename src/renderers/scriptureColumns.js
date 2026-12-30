@@ -42,15 +42,12 @@ export { extractVerseObjectsText };
  * (alignment-stripped) USFM strings per book, so we parse them with usfm-js here.
  * Greek/Hebrew originals are excluded — they are quote-conversion sources, not GL scripture.
  *
- * ULT/UST mark supplied words with {curly braces}. The Aligned Bible renderer
- * hides those unless `editorMode`; the columns do the same by dropping the
- * braces from the text, keeping them only when `editorMode` is set.
+ * ULT/UST mark supplied words with {curly braces}. The text keeps them here;
+ * renderScriptureColumns() decides how they are shown.
  *
  * @param {Object} extras - ResourceData extras
- * @param {Object} [options]
- * @param {boolean} [options.editorMode=false] - Keep the implied-word braces
  */
-export function parseScriptureExtras(extras, { editorMode = false } = {}) {
+export function parseScriptureExtras(extras) {
   const parsed = {};
   if (!extras) return parsed;
 
@@ -68,15 +65,9 @@ export function parseScriptureExtras(extras, { editorMode = false } = {}) {
           out[ch] = {};
           for (const [v, verseData] of Object.entries(verses)) {
             if (v === 'front') continue;
-            const raw = extractVerseObjectsText(verseData?.verseObjects)
+            const text = extractVerseObjectsText(verseData?.verseObjects)
               .replace(/\s+/g, ' ')
               .trim();
-            const text = editorMode
-              ? raw
-              : raw
-                  .replace(/[{}]/g, '')
-                  .replace(/\s{2,}/g, ' ')
-                  .trim();
             if (text) out[ch][v] = text;
           }
         }
@@ -111,6 +102,30 @@ export function getBibleColumns(extras) {
   return bibles.sort((a, b) => rank(a.id) - rank(b.id));
 }
 
+/** Drop every `{` and `}` from a text, keeping the words between them. */
+export function dropBraces(text) {
+  return String(text ?? '').replace(/[{}]/g, '');
+}
+
+/**
+ * Verse text as HTML with its {supplied words} in grey and the braces dropped:
+ * "a servant {of} {God}" → `a servant <span style="color:#999">of God</span>`.
+ *
+ * Supplied words with only white space between them share one span, so no white
+ * space is left between two tags, where minifying the HTML would remove it. A
+ * brace without its other half is dropped and its words stay as they are. Only
+ * two complete pairs are joined, so a lone brace never takes the half of a pair.
+ */
+export function suppliedWordsHtml(text) {
+  let html = escapeHtml(text);
+  let prev;
+  do {
+    prev = html;
+    html = html.replace(/\{([^{}]*)\}(\s+)\{([^{}]*)\}/g, '{$1$2$3}');
+  } while (html !== prev);
+  return dropBraces(html.replace(/\{([^{}]*)\}/g, '<span style="color:#999">$1</span>'));
+}
+
 /**
  * Display form of a TSV quote. A discontiguous quote is stored with its spans
  * joined by `&` — the form the quote lookup emits and the form
@@ -119,10 +134,13 @@ export function getBibleColumns(extras) {
  *
  * Only a `&` that stands between the spans is converted (whitespace on at least
  * one side), so an ampersand inside a word is left alone.
+ *
+ * The {braces} around supplied words are dropped too. The GL quote lookup keeps
+ * them in the data (`GLQuotes`), and a quote can hold one half of a pair.
  */
 export function quoteForDisplay(quote) {
   if (!quote) return '';
-  return String(quote).replace(/\s+&\s*|\s*&\s+/g, ' … ');
+  return dropBraces(quote).replace(/\s+&\s*|\s*&\s+/g, ' … ');
 }
 
 // Hebrew, Arabic, Syriac, Thaana, N'Ko, Samaritan, Mandaic and their
@@ -178,13 +196,25 @@ export function glQuoteForBibleId(glQuotes, id) {
 
 /**
  * Render the per-verse scripture as parallel columns (one per Bible, e.g. ULT | UST).
- * Returns '' if no Bible has text for this verse.
+ * Returns '' if no Bible has text for this verse. Supplied words are grey, without
+ * their {braces}, as the Aligned Bible renderer shows them; `editorMode` shows the
+ * text as it is in the USFM, braces included.
  *
  * @param {Array} bibles - From getBibleColumns()
  * @param {Object} parsedExtras - From parseScriptureExtras()
  * @param {Object} classes - { table, label, text } CSS class names
+ * @param {Object} [options]
+ * @param {boolean} [options.editorMode=false] - Keep the supplied-word braces
  */
-export function renderScriptureColumns(bibles, parsedExtras, bookId, ch, v, classes = {}) {
+export function renderScriptureColumns(
+  bibles,
+  parsedExtras,
+  bookId,
+  ch,
+  v,
+  classes = {},
+  { editorMode = false } = {}
+) {
   const { table = 'scripture-cols', label = 'col-label', text = 'scripture-text' } = classes;
   const cols = bibles.length ? bibles : [];
   const cells = cols.map((b) => ({
@@ -194,7 +224,8 @@ export function renderScriptureColumns(bibles, parsedExtras, bookId, ch, v, clas
   if (cells.length === 0 || cells.every((c) => !c.text)) return '';
 
   const head = cells.map((c) => `<th class="${label}">${escapeHtml(c.abbr)}</th>`).join('');
-  const row = cells.map((c) => `<td class="${text}">${escapeHtml(c.text)}</td>`).join('');
+  const verseHtml = editorMode ? escapeHtml : suppliedWordsHtml;
+  const row = cells.map((c) => `<td class="${text}">${verseHtml(c.text)}</td>`).join('');
   return (
     `<table class="${table}">\n` +
     `  <thead><tr>${head}</tr></thead>\n` +

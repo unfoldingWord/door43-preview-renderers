@@ -105,7 +105,7 @@ the identity fields.
 
 ## Shared renderer helpers (`src/renderers/`)
 
-- `scriptureColumns.js` — parallel ULT | UST scripture columns and GL-quote headers
+- `scriptureColumns.js` — parallel ULT | UST scripture columns, with {supplied words} in grey, and GL-quote headers
 - `rcAppendices.js` — `rc://` link resolution and the Translation Academy / Translation Words appendices
 - `twlTable.js` — the per-verse Translation Words table used by Translation Notes and Translation Words Links
 - `questionEntries.js` — a question with its answer toggle, shared by the TSV Questions renderer and Translation Notes, and `placeQuestions`, which places a chapter's questions among its notes
