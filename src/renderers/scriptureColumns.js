@@ -113,14 +113,17 @@ export function dropBraces(text) {
  *
  * Supplied words with only white space between them share one span, so no white
  * space is left between two tags, where minifying the HTML would remove it. A
- * brace without its other half is dropped and its words stay as they are.
+ * brace without its other half is dropped and its words stay as they are. Only
+ * two complete pairs are joined, so a lone brace never takes the half of a pair.
  */
 export function suppliedWordsHtml(text) {
-  return dropBraces(
-    escapeHtml(text)
-      .replace(/\}(\s+)\{/g, '$1')
-      .replace(/\{([^{}]*)\}/g, '<span style="color:#999">$1</span>')
-  );
+  let html = escapeHtml(text);
+  let prev;
+  do {
+    prev = html;
+    html = html.replace(/\{([^{}]*)\}(\s+)\{([^{}]*)\}/g, '{$1$2$3}');
+  } while (html !== prev);
+  return dropBraces(html.replace(/\{([^{}]*)\}/g, '<span style="color:#999">$1</span>'));
 }
 
 /**

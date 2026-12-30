@@ -80,6 +80,9 @@ describe('suppliedWordsHtml', () => {
     ['neighbours share a span', 'a land {that} {does} not', `a land ${grey('that does')} not`],
     ['a brace opened in another verse', 'the end} of it', 'the end of it'],
     ['a brace closed in another verse', 'the {start of it', 'the start of it'],
+    ['three neighbours share a span', 'x {a} {b} {c} y', `x ${grey('a b c')} y`],
+    ['a pair next to an open brace', 'of {God} {who is', `of ${grey('God')} who is`],
+    ['a closing brace next to a pair', 'end} {who is}', `end ${grey('who is')}`],
     ['markup characters are escaped', 'a {<b> & c}', `a ${grey('&lt;b&gt; &amp; c')}`],
     ['no braces', 'a servant of God', 'a servant of God'],
   ])('%s', (label, text, html) => {
